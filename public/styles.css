@@ -219,7 +219,7 @@ code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
 .table-wrap { overflow-x: auto; }
 table.sched { width: 100%; border-collapse: collapse; font-size: 14px; }
 table.sched th, table.sched td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.sched thead th { background: #fafbfc; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); position: sticky; top: 66px; }
+table.sched thead th { background: #fafbfc; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
 table.sched tbody tr:hover { background: #fafbfc; }
 .lec-num { font-weight: 700; color: var(--mit-red); }
 .lec-title { font-weight: 600; }
@@ -359,7 +359,6 @@ table.sched tbody tr:hover { background: #fafbfc; }
   .nav-auth { flex-direction: column; align-items: stretch; padding: 8px 0 4px; border-top: 1px solid var(--line); }
   .nav-auth .btn { width: 100%; }
   .hero { padding: 28px 22px 30px; }
-  table.sched thead th { top: 0; }
   .field-row { grid-template-columns: 1fr; }
 }
 
