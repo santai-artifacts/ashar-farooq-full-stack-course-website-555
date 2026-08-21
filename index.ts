@@ -296,7 +296,7 @@ app.get("/", async (c) => {
   });
 });
 
-app.get("/:file{.+\\.(css|js|ico|png|svg|webmanifest)}", async (c) => {
+app.get("/:file{.+\\.(css|js|ico|png|svg|webmanifest|pdf)}", async (c) => {
   const file = c.req.param("file");
   const f = Bun.file(`${publicDir}/${file}`);
   if (await f.exists()) return new Response(f);

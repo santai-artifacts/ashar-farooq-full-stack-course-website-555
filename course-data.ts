@@ -90,8 +90,10 @@ const OCW1 =
 const OCW2 =
   "https://ocw.mit.edu/courses/6-0002-introduction-to-computational-thinking-and-data-science-fall-2016";
 
-// Slide deck (PDF viewer) and lecture video pages on OCW.
-const s1 = (deck: number) => `${OCW1}/resources/mit6_0001f16_lec${deck}/`;
+// 6.0001 slide decks are the real MIT OCW PDFs, hosted locally under
+// /materials. 6.0002 decks (data-science lectures) link to OCW's slide pages.
+// Recordings link to the OCW lecture-video pages.
+const s1 = (deck: number) => `/materials/lec${deck}.pdf`;
 const s2 = (deck: number) => `${OCW2}/resources/mit6_0002f16_lec${deck}/`;
 const v = (base: string, slug: string) => `${base}/resources/${slug}/`;
 
