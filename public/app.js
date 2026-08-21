@@ -474,7 +474,7 @@ function viewAbout() {
       <div class="card card-pad">
         <h3 style="margin-top:0">Syllabus</h3>
         <p style="color:var(--ink-soft)">The full course syllabus — grading breakdown, collaboration policy, textbook, and schedule.</p>
-        <a class="btn btn-primary" href="https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/pages/syllabus/" target="_blank" rel="noopener">📄 View the Syllabus</a>
+        <a class="btn btn-primary" href="/materials/syllabus.pdf" target="_blank" rel="noopener">📄 View the Syllabus (PDF)</a>
       </div>
     </div>
   </div>`;

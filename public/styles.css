@@ -357,6 +357,7 @@ table.sched tbody tr:hover { background: #fafbfc; }
 .cb-fab:focus-visible { outline: 3px solid rgba(163,31,52,0.35); outline-offset: 2px; }
 #chatbot.open .cb-fab { transform: scale(0.9); opacity: 0.85; }
 
+.cb-panel[hidden] { display: none; }
 .cb-panel {
   position: fixed; right: 22px; bottom: 84px; z-index: 61;
   width: min(390px, calc(100vw - 32px)); height: min(560px, calc(100vh - 130px));
