@@ -264,11 +264,12 @@ function viewSchedule() {
     .map((l) => {
       const materials = locked
         ? `<span class="mat-lock" data-lock>🔒 Slides</span>
-           <span class="mat-lock" data-lock>🔒 Code</span>
            <span class="mat-lock" data-lock>🔒 Video</span>`
-        : `<a class="mat-link" href="${esc(l.slides)}" target="_blank" rel="noopener">Slides</a>
-           <a class="mat-link" href="${esc(l.code)}" target="_blank" rel="noopener">Code .zip</a>
-           <a class="mat-link" href="${esc(l.recording)}" target="_blank" rel="noopener">Recording</a>`;
+        : `<a class="mat-link" href="${esc(l.slides)}" target="_blank" rel="noopener">📑 Slides (PDF)</a>${
+            l.recording
+              ? `<a class="mat-link" href="${esc(l.recording)}" target="_blank" rel="noopener">▶ Video</a>`
+              : ""
+          }`;
       const check = state.user
         ? `<input type="checkbox" class="chk" data-prog data-type="lecture" data-id="${l.num}" ${
             isDone("lecture", l.num) ? "checked" : ""
@@ -306,6 +307,11 @@ function viewSchedule() {
         <tbody>${rows}</tbody>
       </table>
     </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:14px">
+      Slides &amp; lecture videos courtesy of
+      <a href="https://ocw.mit.edu/" target="_blank" rel="noopener">MIT OpenCourseWare</a>
+      (6.0001 &amp; 6.0002, Fall 2016) under CC BY-NC-SA 4.0.
+    </p>
   </div>`;
 }
 

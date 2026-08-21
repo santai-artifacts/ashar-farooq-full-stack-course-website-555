@@ -10,9 +10,8 @@ export type Lecture = {
   title: string;
   topics: string[];
   reading: string;
-  slides: string; // gated URL
-  code: string; // gated zip
-  recording: string; // gated URL
+  slides: string; // gated URL — real MIT OpenCourseWare slide deck
+  recording: string; // gated URL — real MIT OpenCourseWare lecture video (may be empty)
 };
 
 export type Pset = {
@@ -81,6 +80,50 @@ export const ANNOUNCEMENTS: Announcement[] = [
   },
 ];
 
+// Real course materials, sourced from MIT OpenCourseWare (Creative Commons
+// BY-NC-SA). 6.0001 covers Python fundamentals → OOP → complexity →
+// search/sort; the later data-science lectures (plotting, dynamic programming,
+// optimization, stochastic thinking) come from 6.0002. Each lecture links to
+// the real OCW slide deck and lecture video.
+const OCW1 =
+  "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016";
+const OCW2 =
+  "https://ocw.mit.edu/courses/6-0002-introduction-to-computational-thinking-and-data-science-fall-2016";
+
+// Slide deck (PDF viewer) and lecture video pages on OCW.
+const s1 = (deck: number) => `${OCW1}/resources/mit6_0001f16_lec${deck}/`;
+const s2 = (deck: number) => `${OCW2}/resources/mit6_0002f16_lec${deck}/`;
+const v = (base: string, slug: string) => `${base}/resources/${slug}/`;
+
+const OCW_MATERIALS: Record<number, { slides: string; recording: string }> = {
+  1: { slides: s1(1), recording: v(OCW1, "lecture-1-what-is-computation") },
+  2: { slides: s1(2), recording: v(OCW1, "lecture-2-branching-and-iteration") },
+  3: { slides: s1(3), recording: v(OCW1, "lecture-3-string-manipulation-guess-and-check-approximations-bisection") },
+  4: { slides: s1(3), recording: v(OCW1, "lecture-3-string-manipulation-guess-and-check-approximations-bisection") },
+  5: { slides: s1(4), recording: v(OCW1, "lecture-4-decomposition-abstraction-and-functions") },
+  6: { slides: s1(4), recording: v(OCW1, "lecture-4-decomposition-abstraction-and-functions") },
+  7: { slides: s1(5), recording: v(OCW1, "lecture-5-tuples-lists-aliasing-mutability-and-cloning") },
+  8: { slides: s1(6), recording: v(OCW1, "lecture-6-recursion-and-dictionaries") },
+  9: { slides: s1(6), recording: v(OCW1, "lecture-6-recursion-and-dictionaries") },
+  10: { slides: s1(7), recording: v(OCW1, "lecture-7-testing-debugging-exceptions-and-assertions") },
+  11: { slides: s1(7), recording: v(OCW1, "lecture-7-testing-debugging-exceptions-and-assertions") },
+  12: { slides: s1(8), recording: v(OCW1, "lecture-8-object-oriented-programming") },
+  13: { slides: s1(8), recording: v(OCW1, "lecture-8-object-oriented-programming") },
+  14: { slides: s1(9), recording: v(OCW1, "lecture-9-python-classes-and-inheritance") },
+  15: { slides: s1(10), recording: v(OCW1, "lecture-10-understanding-program-efficiency-part-1") },
+  16: { slides: s1(11), recording: v(OCW1, "lecture-11-understanding-program-efficiency-part-2") },
+  17: { slides: s1(12), recording: v(OCW1, "lecture-12-searching-and-sorting") },
+  18: { slides: s1(12), recording: v(OCW1, "lecture-12-searching-and-sorting") },
+  // Data-science topics — 6.0002 decks.
+  19: { slides: s2(5), recording: v(OCW2, "lecture-5-random-walks") },
+  20: { slides: s2(2), recording: v(OCW2, "lecture-2-optimization-problems") },
+  21: { slides: s2(1), recording: v(OCW2, "lecture-1-introduction-and-optimization-problems") },
+  22: { slides: s2(4), recording: v(OCW2, "lecture-4-stochastic-thinking") },
+  // Review / wrap-up — point to the full OCW course archive; no new video.
+  23: { slides: `${OCW1}/`, recording: "" },
+  24: { slides: `${OCW1}/`, recording: "" },
+};
+
 // 24-lecture calendar spanning the term. Dates are Mondays/Wednesdays.
 export const LECTURES: Lecture[] = [
   { num: 1, date: "2026-09-08", title: "Introduction & Python Basics", topics: ["What is computation", "Objects & types", "Variables", "Expressions"], reading: "Ch. 1–2" },
@@ -107,12 +150,7 @@ export const LECTURES: Lecture[] = [
   { num: 22, date: "2026-11-24", title: "Stochastic Thinking", topics: ["Randomness", "Probability", "Simulations"], reading: "Ch. 14" },
   { num: 23, date: "2026-12-01", title: "Putting It Together", topics: ["Design patterns review", "Program design", "Practice problems"], reading: "Review" },
   { num: 24, date: "2026-12-03", title: "Course Wrap-Up", topics: ["Where to go next", "6.101 preview", "Final review"], reading: "Review" },
-].map((l) => ({
-  ...l,
-  slides: `/materials/lecture${l.num}-slides.pdf`,
-  code: `/materials/lecture${l.num}-code.zip`,
-  recording: `/materials/lecture${l.num}-recording`,
-}));
+].map((l) => ({ ...l, ...OCW_MATERIALS[l.num] }));
 
 export const PSETS: Pset[] = [
   { id: "ps0", title: "Problem Set 0 — Getting Started", out: "2026-09-10", halfway: "2026-09-15", due: "2026-09-17", points: 10, summary: "Install Python & VS Code, write your first program that computes and prints a value. Verifies your toolchain works end-to-end." },
@@ -172,7 +210,7 @@ export function publicCourse() {
   return {
     course: COURSE,
     announcements: ANNOUNCEMENTS,
-    lectures: LECTURES.map(({ slides, code, recording, ...rest }) => ({
+    lectures: LECTURES.map(({ slides, recording, ...rest }) => ({
       ...rest,
       gated: true,
     })),
