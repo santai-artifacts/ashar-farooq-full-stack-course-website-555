@@ -1,12 +1,21 @@
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
+import Anthropic from "@anthropic-ai/sdk";
 import db from "./db";
-import { publicCourse, fullCourse } from "./course-data";
+import { publicCourse, fullCourse, courseContext } from "./course-data";
 
 const app = new Hono();
 
 const publicDir = `${import.meta.dir}/public`;
 const COOKIE = "sid";
+
+// Course help bot — talks to the platform AI broker (credential injected
+// server-side; no API key lives in this code).
+const ai = new Anthropic({
+  baseURL: process.env.SANTAI_AI_BASE_URL,
+  apiKey: process.env.SANTAI_AI_TOKEN,
+});
+const AI_ENABLED = !!(process.env.SANTAI_AI_BASE_URL && process.env.SANTAI_AI_TOKEN);
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -158,6 +167,79 @@ app.get("/api/course", (c) => {
 app.get("/api/stats", (c) => {
   const row = db.query("SELECT COUNT(*) AS n FROM users").get() as any;
   return c.json({ enrolled: row.n });
+});
+
+// ---------------------------------------------------------------------------
+// Course help bot (AI)
+// ---------------------------------------------------------------------------
+
+const SYSTEM_PROMPT = `You are the 6.100L Course Assistant — a friendly, concise help bot embedded in the course website for MIT's "Introduction to CS and Programming Using Python."
+
+Your job is to help students with questions ABOUT THIS COURSE: the schedule, lecture topics, readings, problem set and quiz due dates, office hours / how to get help, policies, and general Python programming concepts taught in the course.
+
+Ground every course-specific answer in the COURSE INFORMATION below. If a fact isn't in it (e.g. exact grade weights, a student's own grades, a specific late-day count), say you don't have that detail and point them to the Course Info page, Piazza, or office hours — do not invent specifics.
+
+Academic integrity: you may explain concepts, walk through examples, and help debug a student's own code by pointing at the bug and the idea to fix it. Do NOT write full problem-set solutions for them. Nudge them toward understanding instead.
+
+Style: warm, direct, and brief. Use short paragraphs or bullet points. When a date or deadline is asked, state it plainly. You can use Markdown and fenced code blocks for code.
+
+=== COURSE INFORMATION ===
+${courseContext()}`;
+
+app.post("/api/chat", async (c) => {
+  if (!AI_ENABLED)
+    return c.json(
+      { error: "The course assistant isn't available right now." },
+      503
+    );
+
+  let body: any;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: "Invalid request." }, 400);
+  }
+
+  const raw = Array.isArray(body.messages) ? body.messages : [];
+  // Sanitize: keep only well-formed user/assistant turns, cap history + length.
+  const messages = raw
+    .filter(
+      (m: any) =>
+        m &&
+        (m.role === "user" || m.role === "assistant") &&
+        typeof m.content === "string" &&
+        m.content.trim()
+    )
+    .slice(-12)
+    .map((m: any) => ({
+      role: m.role as "user" | "assistant",
+      content: m.content.slice(0, 4000),
+    }));
+
+  if (!messages.length || messages[messages.length - 1].role !== "user")
+    return c.json({ error: "Ask a question to get started." }, 400);
+
+  try {
+    const msg = await ai.messages.create({
+      model: "anthropic-claude-bedrock4.5-haiku",
+      max_tokens: 1024,
+      system: SYSTEM_PROMPT,
+      messages,
+    });
+    const reply = msg.content
+      .map((b) => (b.type === "text" ? b.text : ""))
+      .join("")
+      .trim();
+    return c.json({
+      reply: reply || "Sorry, I couldn't come up with an answer to that.",
+    });
+  } catch (err) {
+    console.error("AI chat error:", err);
+    return c.json(
+      { error: "The assistant hit an error. Please try again in a moment." },
+      502
+    );
+  }
 });
 
 // ---------------------------------------------------------------------------

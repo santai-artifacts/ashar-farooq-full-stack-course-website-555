@@ -233,3 +233,52 @@ export function fullCourse() {
     resources: RESOURCES,
   };
 }
+
+// A compact, plain-text snapshot of the syllabus for the course help bot.
+// Kept factual and terse so the model answers from real course data rather
+// than guessing. Does NOT include gated material URLs.
+export function courseContext(): string {
+  const lectures = LECTURES.map(
+    (l) =>
+      `  #${l.num} (${l.date}) ${l.title} — topics: ${l.topics.join(
+        ", "
+      )}; reading: ${l.reading}`
+  ).join("\n");
+  const psets = PSETS.map(
+    (p) =>
+      `  ${p.title} — out ${p.out}, due ${p.due} (${p.points} pts): ${p.summary}`
+  ).join("\n");
+  const quizzes = QUIZZES.map(
+    (q) => `  ${q.title} — ${q.date}, ${q.minutes} min, covers ${q.covers}`
+  ).join("\n");
+  const announcements = ANNOUNCEMENTS.map(
+    (a) => `  (${a.date}) ${a.title}: ${a.body}`
+  ).join("\n");
+
+  return `COURSE: ${COURSE.code} — ${COURSE.name} (${COURSE.term})
+Units: ${COURSE.units}
+Meetings: ${COURSE.meeting}
+Office hours: ${COURSE.officeHours} (via the online Help Queue)
+Instructors: ${COURSE.instructors.join(", ")}
+Description: ${COURSE.description}
+
+GRADING: Problem sets, in-class micro quizzes, and finger exercises. Micro Quiz 0 is diagnostic and does not count. The late policy and detailed rubric are on the Course Info page.
+
+LECTURE SCHEDULE (24 lectures):
+${lectures}
+
+PROBLEM SETS:
+${psets}
+
+MICRO QUIZZES:
+${quizzes}
+
+FINGER EXERCISES: One per lecture, released on the lecture date and due 2 days later.
+
+GETTING HELP: Online Help Queue (office hours), Piazza, and an AI Tutor for practice/debugging.
+
+RECENT ANNOUNCEMENTS:
+${announcements}
+
+MATERIALS: Each lecture's slides and video come from MIT OpenCourseWare (6.0001 & 6.0002, Fall 2016, CC BY-NC-SA) and are available to logged-in students on the Schedule page.`;
+}

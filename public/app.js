@@ -736,6 +736,167 @@ document.getElementById("navToggle").addEventListener("click", () => {
 
 window.addEventListener("hashchange", render);
 
+// ---------------------------------------------------------------------------
+// Course help bot (floating chat widget)
+// ---------------------------------------------------------------------------
+
+const cbHistory = []; // {role, content} kept in memory for this session
+let cbBusy = false;
+
+// Minimal, safe Markdown → HTML for bot replies (everything is escaped first).
+function mdToHtml(src) {
+  const inline = (t) =>
+    esc(t)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(
+        /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+        '<a href="$2" target="_blank" rel="noopener">$1</a>'
+      );
+  return String(src)
+    .trim()
+    .split(/\n{2,}/)
+    .map((block) => {
+      const cb = block.match(/^```(\w*)\n?([\s\S]*?)```$/);
+      if (cb) return `<pre><code>${esc(cb[2].replace(/\n$/, ""))}</code></pre>`;
+      const lines = block.split("\n");
+      if (lines.every((l) => /^\s*[-*]\s+/.test(l)))
+        return (
+          "<ul>" +
+          lines
+            .map((l) => `<li>${inline(l.replace(/^\s*[-*]\s+/, ""))}</li>`)
+            .join("") +
+          "</ul>"
+        );
+      return "<p>" + lines.map(inline).join("<br>") + "</p>";
+    })
+    .join("");
+}
+
+function cbRender() {
+  const box = document.getElementById("cbMsgs");
+  if (!box) return;
+  const greeting = `<div class="cb-msg bot"><div class="cb-bubble">
+      <p>Hi! I'm the <strong>6.100L Course Assistant</strong>. Ask me about the schedule, deadlines, office hours, or a Python concept from the course.</p></div></div>
+    <div class="cb-chips">
+      ${["When is Problem Set 1 due?", "What are the office hours?", "Explain recursion"]
+        .map((q) => `<button class="cb-chip" data-chip="${esc(q)}">${esc(q)}</button>`)
+        .join("")}
+    </div>`;
+  const msgs = cbHistory
+    .map(
+      (m) =>
+        `<div class="cb-msg ${m.role === "user" ? "user" : "bot"}">
+           <div class="cb-bubble">${
+             m.role === "user" ? esc(m.content) : mdToHtml(m.content)
+           }</div>
+         </div>`
+    )
+    .join("");
+  const typing = cbBusy
+    ? `<div class="cb-msg bot"><div class="cb-bubble cb-typing"><span></span><span></span><span></span></div></div>`
+    : "";
+  box.innerHTML = (cbHistory.length ? "" : greeting) + msgs + typing;
+  box.scrollTop = box.scrollHeight;
+}
+
+async function cbSend(text) {
+  const q = (text || "").trim();
+  if (!q || cbBusy) return;
+  cbHistory.push({ role: "user", content: q });
+  cbBusy = true;
+  cbRender();
+  try {
+    const { reply } = await api("/api/chat", {
+      method: "POST",
+      body: JSON.stringify({ messages: cbHistory }),
+    });
+    cbHistory.push({ role: "assistant", content: reply });
+  } catch (ex) {
+    cbHistory.push({
+      role: "assistant",
+      content: `⚠️ ${ex.message || "Something went wrong. Please try again."}`,
+    });
+  } finally {
+    cbBusy = false;
+    cbRender();
+    document.getElementById("cbInput")?.focus();
+  }
+}
+
+function initChatbot() {
+  const wrap = document.createElement("div");
+  wrap.id = "chatbot";
+  wrap.innerHTML = `
+    <button id="cbFab" class="cb-fab" aria-label="Open course assistant" aria-expanded="false">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"
+          fill="currentColor"/>
+      </svg>
+      <span>Ask</span>
+    </button>
+    <div id="cbPanel" class="cb-panel" role="dialog" aria-label="Course Assistant" hidden>
+      <div class="cb-head">
+        <div class="cb-title"><span class="cb-live"></span> Course Assistant</div>
+        <button id="cbClose" class="cb-close" aria-label="Close assistant">✕</button>
+      </div>
+      <div id="cbMsgs" class="cb-msgs" aria-live="polite"></div>
+      <form id="cbForm" class="cb-form">
+        <textarea id="cbInput" rows="1" placeholder="Ask about lectures, deadlines, help…"
+          autocomplete="off"></textarea>
+        <button type="submit" class="cb-send" aria-label="Send">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 12l16-8-6 16-3-6-7-2Z" fill="currentColor"/></svg>
+        </button>
+      </form>
+    </div>`;
+  document.body.appendChild(wrap);
+
+  const fab = document.getElementById("cbFab");
+  const panel = document.getElementById("cbPanel");
+  const input = document.getElementById("cbInput");
+
+  const open = () => {
+    panel.hidden = false;
+    fab.setAttribute("aria-expanded", "true");
+    wrap.classList.add("open");
+    cbRender();
+    setTimeout(() => input.focus(), 50);
+  };
+  const close = () => {
+    panel.hidden = true;
+    fab.setAttribute("aria-expanded", "false");
+    wrap.classList.remove("open");
+  };
+  fab.addEventListener("click", () => (panel.hidden ? open() : close()));
+  document.getElementById("cbClose").addEventListener("click", close);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !panel.hidden) close();
+  });
+
+  document.getElementById("cbForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = input.value;
+    input.value = "";
+    input.style.height = "auto";
+    cbSend(v);
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      document.getElementById("cbForm").requestSubmit();
+    }
+  });
+  input.addEventListener("input", () => {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 120) + "px";
+  });
+  document.getElementById("cbMsgs").addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-chip]");
+    if (chip) cbSend(chip.getAttribute("data-chip"));
+  });
+}
+
 // ---------- boot ----------
 (async function boot() {
   app.innerHTML = `<div class="empty">Loading course…</div>`;
@@ -745,4 +906,5 @@ window.addEventListener("hashchange", render);
   } catch (e) {
     app.innerHTML = `<div class="empty">Could not load the course. Please refresh.</div>`;
   }
+  initChatbot();
 })();
