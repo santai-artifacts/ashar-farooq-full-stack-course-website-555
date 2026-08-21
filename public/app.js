@@ -471,6 +471,11 @@ function viewAbout() {
         <h3 style="margin-top:0">Grading</h3>
         <p style="color:var(--ink-soft);margin-bottom:0">Problem sets, in-class micro quizzes, and finger exercises. Micro Quiz 0 is diagnostic and does not count. Late policy and detailed rubric are posted on the Course Info page.</p>
       </div>
+      <div class="card card-pad">
+        <h3 style="margin-top:0">Syllabus</h3>
+        <p style="color:var(--ink-soft)">The full course syllabus — grading breakdown, collaboration policy, textbook, and schedule.</p>
+        <a class="btn btn-primary" href="https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/pages/syllabus/" target="_blank" rel="noopener">📄 View the Syllabus</a>
+      </div>
     </div>
   </div>`;
 }
