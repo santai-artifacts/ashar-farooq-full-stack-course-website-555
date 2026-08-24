@@ -170,6 +170,88 @@ app.get("/api/stats", (c) => {
 });
 
 // ---------------------------------------------------------------------------
+// Tools the AI can call
+// ---------------------------------------------------------------------------
+
+// WMO weather-code → plain description (Open-Meteo uses WMO codes).
+const WEATHER_CODES: Record<number, string> = {
+  0: "clear sky", 1: "mainly clear", 2: "partly cloudy", 3: "overcast",
+  45: "fog", 48: "depositing rime fog",
+  51: "light drizzle", 53: "moderate drizzle", 55: "dense drizzle",
+  56: "light freezing drizzle", 57: "dense freezing drizzle",
+  61: "slight rain", 63: "moderate rain", 65: "heavy rain",
+  66: "light freezing rain", 67: "heavy freezing rain",
+  71: "slight snow", 73: "moderate snow", 75: "heavy snow", 77: "snow grains",
+  80: "slight rain showers", 81: "moderate rain showers", 82: "violent rain showers",
+  85: "slight snow showers", 86: "heavy snow showers",
+  95: "thunderstorm", 96: "thunderstorm with slight hail", 99: "thunderstorm with heavy hail",
+};
+
+// Live current weather via Open-Meteo (free, no API key). Returns a compact
+// object the model turns into a friendly sentence.
+async function getWeather(location: string) {
+  const q = (location || "").trim();
+  if (!q) return { error: "No location was provided." };
+  try {
+    const geoRes = await fetch(
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+        q
+      )}&count=1&language=en&format=json`
+    );
+    const geo: any = await geoRes.json();
+    const place = geo?.results?.[0];
+    if (!place) return { error: `Couldn't find a place called "${q}".` };
+
+    const { latitude, longitude, name, admin1, country_code } = place;
+    const wRes = await fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
+        `&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m` +
+        `&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto`
+    );
+    const w: any = await wRes.json();
+    const cur = w?.current;
+    if (!cur) return { error: "Weather data is unavailable right now." };
+
+    return {
+      location: [name, admin1, country_code].filter(Boolean).join(", "),
+      conditions: WEATHER_CODES[cur.weather_code] ?? `weather code ${cur.weather_code}`,
+      temperature_f: cur.temperature_2m,
+      feels_like_f: cur.apparent_temperature,
+      humidity_pct: cur.relative_humidity_2m,
+      wind_mph: cur.wind_speed_10m,
+      precipitation_in: cur.precipitation,
+    };
+  } catch (e) {
+    console.error("Weather lookup failed:", e);
+    return { error: "The weather service couldn't be reached. Please try again." };
+  }
+}
+
+const TOOLS = [
+  {
+    name: "get_weather",
+    description:
+      "Get the CURRENT real-world weather for a city or place. Use this whenever the user asks about weather, temperature, or conditions anywhere. Returns temperature in °F, feels-like, conditions, humidity, and wind.",
+    input_schema: {
+      type: "object" as const,
+      properties: {
+        location: {
+          type: "string",
+          description:
+            "City and optional region/country, e.g. 'Cambridge, MA', 'Tokyo', or 'Paris, France'.",
+        },
+      },
+      required: ["location"],
+    },
+  },
+];
+
+async function runTool(name: string, input: any) {
+  if (name === "get_weather") return await getWeather(input?.location);
+  return { error: `Unknown tool: ${name}` };
+}
+
+// ---------------------------------------------------------------------------
 // Course help bot (AI)
 // ---------------------------------------------------------------------------
 
@@ -182,6 +264,8 @@ Ground every course-specific answer in the COURSE INFORMATION below. If a fact i
 Academic integrity: you may explain concepts, walk through examples, and help debug a student's own code by pointing at the bug and the idea to fix it. Do NOT write full problem-set solutions for them. Nudge them toward understanding instead.
 
 Style: warm, direct, and brief. Use short paragraphs or bullet points. When a date or deadline is asked, state it plainly. You can use Markdown and fenced code blocks for code.
+
+Tools: you have a get_weather tool that returns live current weather for any place. Use it whenever someone asks about the weather, temperature, or conditions somewhere, then report it in one friendly sentence (e.g. temperature, feels-like, and conditions). This is a bonus feature — your main focus is still helping with the course.
 
 === COURSE INFORMATION ===
 ${courseContext()}`;
@@ -220,16 +304,45 @@ app.post("/api/chat", async (c) => {
     return c.json({ error: "Ask a question to get started." }, 400);
 
   try {
-    const msg = await ai.messages.create({
-      model: "anthropic-claude-bedrock4.5-haiku",
-      max_tokens: 1024,
-      system: SYSTEM_PROMPT,
-      messages,
-    });
-    const reply = msg.content
-      .map((b) => (b.type === "text" ? b.text : ""))
-      .join("")
-      .trim();
+    // Tool-use loop: the model may call get_weather (possibly more than once)
+    // before producing its final text answer. We cap the round-trips.
+    const convo: any[] = [...messages];
+    let reply = "";
+
+    for (let step = 0; step < 4; step++) {
+      const msg = await ai.messages.create({
+        model: "anthropic-claude-bedrock4.5-haiku",
+        max_tokens: 1024,
+        system: SYSTEM_PROMPT,
+        tools: TOOLS,
+        messages: convo,
+      });
+
+      if (msg.stop_reason === "tool_use") {
+        // Record the assistant's tool request, run each tool, feed results back.
+        convo.push({ role: "assistant", content: msg.content });
+        const toolResults: any[] = [];
+        for (const block of msg.content as any[]) {
+          if (block.type === "tool_use") {
+            const result = await runTool(block.name, block.input);
+            toolResults.push({
+              type: "tool_result",
+              tool_use_id: block.id,
+              content: JSON.stringify(result),
+            });
+          }
+        }
+        convo.push({ role: "user", content: toolResults });
+        continue; // ask the model again, now with tool results
+      }
+
+      reply = (msg.content as any[])
+        .map((b) => (b.type === "text" ? b.text : ""))
+        .join("")
+        .trim();
+      break;
+    }
+
     return c.json({
       reply: reply || "Sorry, I couldn't come up with an answer to that.",
     });

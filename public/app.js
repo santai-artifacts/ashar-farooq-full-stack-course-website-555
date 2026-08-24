@@ -882,7 +882,7 @@ function cbRender() {
   const greeting = `<div class="cb-msg bot"><div class="cb-bubble">
       <p>Hi! I'm the <strong>6.100L Course Assistant</strong>. Ask me about the schedule, deadlines, office hours, or a Python concept from the course.</p></div></div>
     <div class="cb-chips">
-      ${["When is Problem Set 1 due?", "What are the office hours?", "Explain recursion"]
+      ${["When is Problem Set 1 due?", "Explain recursion", "☀️ Weather in Cambridge, MA?"]
         .map((q) => `<button class="cb-chip" data-chip="${esc(q)}">${esc(q)}</button>`)
         .join("")}
       <button class="cb-chip cb-chip-meme" data-meme>🎲 Meme me</button>
