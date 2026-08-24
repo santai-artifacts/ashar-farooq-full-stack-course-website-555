@@ -812,6 +812,40 @@ window.addEventListener("hashchange", render);
 const cbHistory = []; // {role, content} kept in memory for this session
 let cbBusy = false;
 
+// ---- Memes: self-contained, course-flavored, always render (no external imgs) ----
+const MEMES = [
+  { top: "It's not a bug", bottom: "It's an undocumented feature", emoji: "🐛", bg: "linear-gradient(135deg,#1f8a4c,#0b5f33)" },
+  { top: "When the code works", bottom: "But you have no idea why", emoji: "🧑‍💻", bg: "linear-gradient(135deg,#2b6cb0,#123a63)" },
+  { top: "IndentationError: line 1", bottom: "…the code is one line long", emoji: "😩", bg: "linear-gradient(135deg,#b7791f,#6b4708)" },
+  { top: "To understand recursion", bottom: "You must first understand recursion", emoji: "🔁", bg: "linear-gradient(135deg,#6d28d9,#3b1580)" },
+  { top: "98 little bugs in the code", bottom: "Patch one around… 127 bugs in the code", emoji: "🎶", bg: "linear-gradient(135deg,#a31f34,#5f0f1e)" },
+  { top: "Merge sort?", bottom: "I hardly know sort", emoji: "🃏", bg: "linear-gradient(135deg,#0d9488,#064e46)" },
+  { top: "Me: I'll just fix one line", bottom: "git diff: 47 files changed", emoji: "🔥", bg: "linear-gradient(135deg,#dc2626,#7f1414)" },
+  { top: "Big-O of my study plan", bottom: "O(cramming²)", emoji: "📈", bg: "linear-gradient(135deg,#4f46e5,#25207a)" },
+  { top: "It worked on my machine", bottom: "Then we ship your machine", emoji: "🚢", bg: "linear-gradient(135deg,#0369a1,#052f4a)" },
+  { top: "print('here')", bottom: "…the only debugger you'll ever need", emoji: "🖨️", bg: "linear-gradient(135deg,#7c2d12,#431407)" },
+];
+let cbLastMeme = -1;
+function randomMeme() {
+  let i = Math.floor(Math.random() * MEMES.length);
+  if (i === cbLastMeme) i = (i + 1) % MEMES.length; // avoid immediate repeat
+  cbLastMeme = i;
+  return MEMES[i];
+}
+function cbMemeCard(m) {
+  return `<div class="meme" style="background:${m.bg}">
+    <div class="meme-top">${esc(m.top)}</div>
+    <div class="meme-art">${m.emoji}</div>
+    <div class="meme-bot">${esc(m.bottom)}</div>
+  </div>`;
+}
+function cbShowMeme() {
+  const m = randomMeme();
+  // kept out of the AI context (see cbSend) — this is just for fun
+  cbHistory.push({ role: "assistant", content: `${m.top} — ${m.bottom} 😹`, meme: m });
+  cbRender();
+}
+
 // Minimal, safe Markdown → HTML for bot replies (everything is escaped first).
 function mdToHtml(src) {
   const inline = (t) =>
@@ -851,16 +885,21 @@ function cbRender() {
       ${["When is Problem Set 1 due?", "What are the office hours?", "Explain recursion"]
         .map((q) => `<button class="cb-chip" data-chip="${esc(q)}">${esc(q)}</button>`)
         .join("")}
+      <button class="cb-chip cb-chip-meme" data-meme>🎲 Meme me</button>
     </div>`;
   const msgs = cbHistory
-    .map(
-      (m) =>
-        `<div class="cb-msg ${m.role === "user" ? "user" : "bot"}">
+    .map((m) => {
+      if (m.meme) {
+        return `<div class="cb-msg bot"><div class="cb-bubble cb-bubble-meme">${cbMemeCard(
+          m.meme
+        )}</div></div>`;
+      }
+      return `<div class="cb-msg ${m.role === "user" ? "user" : "bot"}">
            <div class="cb-bubble">${
              m.role === "user" ? esc(m.content) : mdToHtml(m.content)
            }</div>
-         </div>`
-    )
+         </div>`;
+    })
     .join("");
   const typing = cbBusy
     ? `<div class="cb-msg bot"><div class="cb-bubble cb-typing"><span></span><span></span><span></span></div></div>`
@@ -878,7 +917,7 @@ async function cbSend(text) {
   try {
     const { reply } = await api("/api/chat", {
       method: "POST",
-      body: JSON.stringify({ messages: cbHistory }),
+      body: JSON.stringify({ messages: cbHistory.filter((m) => !m.meme) }),
     });
     cbHistory.push({ role: "assistant", content: reply });
   } catch (ex) {
@@ -898,6 +937,7 @@ function initChatbot() {
   wrap.id = "chatbot";
   wrap.innerHTML = `
     <button id="cbFab" class="cb-fab" aria-label="Open course assistant" aria-expanded="false">
+      <span class="cb-fab-badge" aria-hidden="true"></span>
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"
           fill="currentColor"/>
@@ -907,7 +947,10 @@ function initChatbot() {
     <div id="cbPanel" class="cb-panel" role="dialog" aria-label="Course Assistant" hidden>
       <div class="cb-head">
         <div class="cb-title"><span class="cb-live"></span> Course Assistant</div>
-        <button id="cbClose" class="cb-close" aria-label="Close assistant">✕</button>
+        <div class="cb-head-actions">
+          <button id="cbMeme" class="cb-icon-btn" aria-label="Send me a meme" title="Meme me 😹">😹</button>
+          <button id="cbClose" class="cb-close" aria-label="Close assistant">✕</button>
+        </div>
       </div>
       <div id="cbMsgs" class="cb-msgs" aria-live="polite"></div>
       <form id="cbForm" class="cb-form">
@@ -939,6 +982,7 @@ function initChatbot() {
   };
   fab.addEventListener("click", () => (panel.hidden ? open() : close()));
   document.getElementById("cbClose").addEventListener("click", close);
+  document.getElementById("cbMeme").addEventListener("click", cbShowMeme);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !panel.hidden) close();
   });
@@ -961,6 +1005,7 @@ function initChatbot() {
     input.style.height = Math.min(input.scrollHeight, 120) + "px";
   });
   document.getElementById("cbMsgs").addEventListener("click", (e) => {
+    if (e.target.closest("[data-meme]")) { cbShowMeme(); return; }
     const chip = e.target.closest("[data-chip]");
     if (chip) cbSend(chip.getAttribute("data-chip"));
   });
