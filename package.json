@@ -1,6 +1,6 @@
 {
   "name": "mit-6-100l",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "6.100L course portal with AI course assistant",
   "scripts": {

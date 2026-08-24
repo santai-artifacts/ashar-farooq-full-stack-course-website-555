@@ -162,7 +162,7 @@ function viewDashboard() {
     <section class="hero">
       <p class="hero-code">${esc(c.code)} · ${esc(c.term)}</p>
       <h1>${esc(c.name)}</h1>
-      <p>${esc(c.description)}</p>
+      <p>${esc(c.tagline || c.description)}</p>
       <div class="hero-meta">
         <span>📍 ${esc(c.meeting)}</span>
         <span>👥 ${state.enrolled} enrolled</span>

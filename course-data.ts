@@ -55,6 +55,8 @@ export const COURSE = {
   officeHours: "Tue/Thu 1–3 PM & Fri 10 AM–12 PM · Room 38-370 (via Help Queue)",
   instructors: ["Prof. Ana Bell", "Prof. Eric Grimson", "Prof. John Guttag"],
   units: "6-0-6 (12 units)",
+  tagline:
+    "A rigorous, hands-on introduction to computer science and Python 3 — for students with little or no programming experience.",
   description:
     "A rigorous introduction to computer science and programming for students with little or no prior experience. You'll learn computational thinking, the Python 3 language, algorithmic problem solving, testing and debugging, algorithmic complexity, and simple data structures — the foundations for using computation to model and solve real problems.",
 };
