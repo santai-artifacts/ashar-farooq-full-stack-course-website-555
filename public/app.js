@@ -30,6 +30,15 @@ function initials(name) {
   return name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 }
 
+// Real titles for the named instructors, for a more authentic staff section.
+const STAFF_ROLES = {
+  "Prof. Ana Bell": "Senior Lecturer, EECS",
+  "Prof. Eric Grimson": "Bernard M. Gordon Professor of Medical Engineering",
+  "Prof. John Guttag": "Dugald C. Jackson Professor of EECS",
+};
+const staffInitials = (name) => initials(name.replace(/^(Prof\.|Dr\.)\s*/i, ""));
+const staffRole = (name) => STAFF_ROLES[name] || "Course Instructor";
+
 let toastTimer;
 function toast(msg) {
   const t = document.getElementById("toast");
@@ -214,6 +223,22 @@ function viewDashboard() {
               : ""
           }
           ${!next && !nextPset ? `<div class="empty">You're all caught up! 🎉</div>` : ""}
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>🧑‍🏫 Teaching Staff</h3></div>
+          ${c.instructors
+            .map(
+              (n) => `
+            <div class="staff-line">
+              <div class="staff-avatar">${esc(staffInitials(n))}</div>
+              <div>
+                <div style="font-weight:600;font-size:14px">${esc(n)}</div>
+                <div style="color:var(--muted);font-size:12.5px">${esc(staffRole(n))}</div>
+              </div>
+            </div>`
+            )
+            .join("")}
         </div>
 
         ${
@@ -451,6 +476,13 @@ function viewAbout() {
   <div class="view">
     <h2 class="section-title">About ${esc(c.code)}</h2>
     <p class="section-sub">${esc(c.name)} · ${esc(c.term)}</p>
+    <div style="max-width:760px">
+      <figure class="about-cover">
+        <img src="https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?auto=format&fit=crop&w=1600&q=60"
+             alt="Students working through code together in a university computer lab" loading="lazy" />
+        <figcaption>Lectures meet in person — ${esc(c.meeting)}.</figcaption>
+      </figure>
+    </div>
     <div class="grid" style="grid-template-columns:1fr;max-width:760px">
       <div class="card card-pad">
         <h3 style="margin-top:0">Course Description</h3>
@@ -465,7 +497,21 @@ function viewAbout() {
       </div>
       <div class="card card-pad">
         <h3 style="margin-top:0">Teaching Staff</h3>
-        <p style="color:var(--ink-soft);margin-bottom:0">${c.instructors.map(esc).join(" · ")}, plus a team of TAs and LAs available through office hours and the Help Queue.</p>
+        <div class="staff-grid">
+          ${c.instructors
+            .map(
+              (n) => `
+            <div class="staff-card">
+              <div class="staff-avatar">${esc(staffInitials(n))}</div>
+              <div>
+                <div class="nm">${esc(n)}</div>
+                <div class="role">${esc(staffRole(n))}</div>
+              </div>
+            </div>`
+            )
+            .join("")}
+        </div>
+        <p style="color:var(--ink-soft);margin:16px 0 0">Plus a team of TAs and LAs available through office hours and the Help Queue.</p>
       </div>
       <div class="card card-pad">
         <h3 style="margin-top:0">Grading</h3>

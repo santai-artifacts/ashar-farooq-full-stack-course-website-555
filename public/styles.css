@@ -153,7 +153,9 @@ code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
   position: relative;
   overflow: hidden;
   border-radius: 20px;
-  background: linear-gradient(135deg, #2a0d13 0%, #6d1524 45%, var(--mit-red) 100%);
+  background:
+    linear-gradient(115deg, rgba(28, 8, 12, 0.95) 0%, rgba(109, 21, 36, 0.86) 48%, rgba(163, 31, 52, 0.66) 100%),
+    #6d1524 url("https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format&fit=crop&w=1600&q=70") center/cover no-repeat;
   color: #fff;
   padding: 40px 40px 44px;
   margin-bottom: 28px;
@@ -325,6 +327,32 @@ table.sched tbody tr:hover { background: #fafbfc; }
 .lock-banner .btn { margin-left: auto; }
 
 .empty { text-align: center; color: var(--muted); padding: 40px 20px; }
+
+/* ---------- Teaching staff ---------- */
+.staff-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.staff-card {
+  display: flex; align-items: center; gap: 13px;
+  padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fbfbfc;
+}
+.staff-avatar {
+  flex: none; width: 46px; height: 46px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 17px;
+  background: linear-gradient(135deg, var(--mit-red), var(--mit-red-dark));
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,0.15);
+}
+.staff-card .nm { font-weight: 600; font-size: 14px; }
+.staff-card .role { color: var(--muted); font-size: 12.5px; }
+.staff-line { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.staff-line:last-child { border-bottom: 0; }
+.staff-line .staff-avatar { width: 36px; height: 36px; font-size: 13px; }
+
+/* ---------- About cover ---------- */
+.about-cover {
+  margin: 0 0 22px; border-radius: var(--radius); overflow: hidden;
+  border: 1px solid var(--line); box-shadow: var(--shadow-sm);
+}
+.about-cover img { display: block; width: 100%; height: 230px; object-fit: cover; background: #6d1524; }
+.about-cover figcaption { font-size: 12.5px; color: var(--muted); padding: 9px 15px; background: #fff; }
 
 /* ---------- Toast ---------- */
 .toast {
