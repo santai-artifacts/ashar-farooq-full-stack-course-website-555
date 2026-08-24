@@ -49,13 +49,31 @@ function toast(msg) {
 }
 
 async function api(path, opts = {}) {
-  const res = await fetch(path, {
-    headers: { "Content-Type": "application/json" },
-    ...opts,
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Something went wrong.");
-  return data;
+  const method = (opts.method || "GET").toUpperCase();
+  const canRetry = method === "GET"; // only auto-retry idempotent reads
+  const maxTries = canRetry ? 3 : 1;
+  let lastErr;
+  for (let attempt = 0; attempt < maxTries; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 300 * attempt));
+    try {
+      const res = await fetch(path, {
+        headers: { "Content-Type": "application/json" },
+        ...opts,
+      });
+      // Transient server/proxy errors (e.g. preview cold start) — retry.
+      if (res.status >= 500 && canRetry && attempt < maxTries - 1) {
+        lastErr = new Error("Server not ready");
+        continue;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Something went wrong.");
+      return data;
+    } catch (e) {
+      lastErr = e;
+      if (!canRetry || attempt >= maxTries - 1) throw e;
+    }
+  }
+  throw lastErr;
 }
 
 const pkey = (type, id) => `${type}:${id}`;
@@ -949,13 +967,37 @@ function initChatbot() {
 }
 
 // ---------- boot ----------
-(async function boot() {
+async function boot() {
   app.innerHTML = `<div class="empty">Loading course…</div>`;
-  try {
-    await loadAll();
-    render();
-  } catch (e) {
-    app.innerHTML = `<div class="empty">Could not load the course. Please refresh.</div>`;
+  const maxTries = 3;
+  for (let i = 1; i <= maxTries; i++) {
+    try {
+      await loadAll();
+      render();
+      return; // success
+    } catch (e) {
+      console.error(`Course load failed (attempt ${i}/${maxTries})`, e);
+      if (i < maxTries) {
+        await new Promise((r) => setTimeout(r, 500 * i)); // backoff, then retry
+        app.innerHTML = `<div class="empty">Loading course… (retrying)</div>`;
+        continue;
+      }
+      // Retries exhausted — offer a real recovery action instead of a dead end.
+      app.innerHTML = `
+        <div class="empty">
+          <div style="font-size:32px;margin-bottom:6px">📡</div>
+          <p style="font-size:16px;color:var(--ink);font-weight:600;margin:0 0 4px">Couldn't load the course</p>
+          <p style="margin:0 0 18px">The preview may still be waking up. Give it a moment and try again.</p>
+          <button class="btn btn-primary" id="retryBoot">Try again</button>
+        </div>`;
+      document.getElementById("retryBoot")?.addEventListener("click", boot);
+    }
   }
+}
+
+// Start the app once; the chat widget is created a single time so retries
+// (via the Try again button) never duplicate it.
+(function start() {
+  boot();
   initChatbot();
 })();
