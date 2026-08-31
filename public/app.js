@@ -505,7 +505,7 @@ function viewAbout() {
       <div class="card card-pad">
         <h3 style="margin-top:0">Course Description</h3>
         <p style="color:var(--ink-soft)">${esc(c.description)}</p>
-        <p style="color:var(--ink-soft)">By the end of the term you'll be able to write, test, and debug small-to-medium Python programs, reason about algorithmic efficiency, and use core data structures to model problems.</p>
+        <p style="color:var(--ink-soft)">By the end of the term you'll be writing, testing, and debugging small-to-medium Python programs, reasoning about algorithmic efficiency, and using core data structures to model real problems. No prior experience required.</p>
       </div>
       <div class="card card-pad">
         <h3 style="margin-top:0">Logistics</h3>

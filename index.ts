@@ -163,7 +163,7 @@ app.get("/api/course", (c) => {
   return c.json(user ? fullCourse() : publicCourse());
 });
 
-// Enrollment count — a small bit of live, shared state.
+// Enrollment count — shared across all visitors.
 app.get("/api/stats", (c) => {
   const row = db.query("SELECT COUNT(*) AS n FROM users").get() as any;
   return c.json({ enrolled: row.n });

@@ -1,17 +1,10 @@
 import { Database } from "bun:sqlite";
+import { mkdirSync } from "node:fs";
 
-// Persist under ./data so the SQLite file survives restarts (mounted at
-// /app/data in production).
 const DB_PATH = process.env.DATABASE_URL || "./data/app.db";
 
-// Ensure the parent directory exists before opening the database.
-try {
-  const dir = DB_PATH.slice(0, DB_PATH.lastIndexOf("/"));
-  if (dir) {
-    const fs = require("fs");
-    fs.mkdirSync(dir, { recursive: true });
-  }
-} catch {}
+const dir = DB_PATH.slice(0, DB_PATH.lastIndexOf("/"));
+if (dir) mkdirSync(dir, { recursive: true });
 
 const db = new Database(DB_PATH);
 db.exec("PRAGMA journal_mode = WAL;");
@@ -34,9 +27,6 @@ db.exec(`
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   );
 
-  -- Per-student progress: one row per (user, item). item_type is
-  -- 'lecture' | 'pset' | 'quiz' | 'finger'. status is free-form
-  -- (e.g. 'watched', 'submitted', 'done').
   CREATE TABLE IF NOT EXISTS progress (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
