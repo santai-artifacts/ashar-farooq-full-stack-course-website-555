@@ -36,6 +36,7 @@ const STAFF_ROLES = {
   "Prof. Eric Grimson": "Bernard M. Gordon Professor of Medical Engineering",
   "Prof. John Guttag": "Dugald C. Jackson Professor of EECS",
 };
+const TA_LIST = ["Ashar Farooq", "Ashhad Alam", "Yilin Li", "Stephen Hong"];
 const staffInitials = (name) => initials(name.replace(/^(Prof\.|Dr\.)\s*/i, ""));
 const staffRole = (name) => STAFF_ROLES[name] || "Course Instructor";
 
@@ -257,6 +258,15 @@ function viewDashboard() {
             </div>`
             )
             .join("")}
+          <div class="staff-ta-head">Teaching Assistants</div>
+          ${TA_LIST.map((n) => `
+            <div class="staff-line">
+              <div class="staff-avatar staff-avatar-ta">${esc(staffInitials(n))}</div>
+              <div>
+                <div style="font-weight:600;font-size:14px">${esc(n)}</div>
+                <div style="color:var(--muted);font-size:12.5px">Teaching Assistant</div>
+              </div>
+            </div>`).join("")}
         </div>
 
         ${
